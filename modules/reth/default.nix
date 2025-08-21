@@ -70,13 +70,45 @@ in {
               args = mkArgs {
                 opts = import ./args.nix lib;
                 pathReducer = dotPathReducer;
-                args = builtins.removeAttrs cfg.args ["ws"];
+                args = builtins.removeAttrs cfg.args ["ws" "discovery" "engine" "rpc" "db"];
               };
 
               wsArgs = mkArgs {
                 opts = import ./args.nix lib;
                 args = {
                   ws = builtins.removeAttrs cfg.args.ws ["enable"];
+                };
+              };
+
+              discoveryArgs = mkArgs {
+                opts = import ./args.nix lib;
+                pathReducer = dotPathReducer;
+                args = {
+                  discovery = builtins.removeAttrs cfg.args.discovery ["disable" "disableDns" "disableDiscv4" "enableDiscv5"];
+                };
+              };
+
+              engineArgs = mkArgs {
+                opts = import ./args.nix lib;
+                pathReducer = dotPathReducer;
+                args = {
+                  engine = builtins.removeAttrs cfg.args.engine [];
+                };
+              };
+
+              rpcArgs = mkArgs {
+                opts = import ./args.nix lib;
+                pathReducer = dotPathReducer;
+                args = {
+                  rpc = builtins.removeAttrs cfg.args.rpc [];
+                };
+              };
+
+              dbArgs = mkArgs {
+                opts = import ./args.nix lib;
+                pathReducer = dotPathReducer;
+                args = {
+                  db = builtins.removeAttrs cfg.args.db [];
                 };
               };
 
@@ -94,7 +126,15 @@ in {
                 (builtins.filter isNormalArg args)
                 ++ (optionals cfg.args.http.enable ["--http"])
                 ++ (optionals cfg.args.ws.enable wsArgs)
-                ++ (optionals cfg.args.metrics.enable ["--metrics" "${cfg.args.metrics.addr}:${toString cfg.args.metrics.port}"]);
+                ++ (optionals cfg.args.metrics.enable ["--metrics" "${cfg.args.metrics.addr}:${toString cfg.args.metrics.port}"])
+                ++ (optionals cfg.args.discovery.disable ["--disable-discovery"])
+                ++ (optionals cfg.args.discovery.disableDns ["--disable-dns-discovery"])
+                ++ (optionals cfg.args.discovery.disableDiscv4 ["--disable-discv4-discovery"])
+                ++ (optionals cfg.args.discovery.enableDiscv5 ["--enable-discv5-discovery"])
+                ++ discoveryArgs
+                ++ engineArgs
+                ++ rpcArgs
+                ++ dbArgs;
 
               jwtSecret =
                 if cfg.args.authrpc.jwtsecret != null
